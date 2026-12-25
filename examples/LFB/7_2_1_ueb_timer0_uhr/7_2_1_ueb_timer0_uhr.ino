@@ -34,10 +34,7 @@ void setup()
 
 void loop() 
 {
-  char buffer[6];
-
-  sprintf(buffer,"%02u:%02u",minuten,sekunden);
   lcd.setCursor(0,0);
-  lcd.print(buffer);
+  lcd.printf("%02u:%02u",minuten,sekunden);
 }
 

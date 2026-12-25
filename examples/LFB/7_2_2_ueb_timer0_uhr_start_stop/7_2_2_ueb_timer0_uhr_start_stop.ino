@@ -10,7 +10,7 @@ volatile unsigned int minuten = 0;
 LiquidCrystal_I2C lcd(0x27,16,2);
 hw_timer_t *timer1 = NULL;
 
-const int StartButton = S3;  //Pin 19
+const int StartButton = S1;  //Pin 5
 
 void IRAM_ATTR timer_isr(void)
 {
@@ -29,6 +29,8 @@ void setup()
   Wire.begin(21,22,100000);
   lcd.init();
   lcd.clear();
+  lcd.setCursor(0,1);
+  lcd.print("S1:Start");
 
   pinMode(StartButton, INPUT_PULLUP);
   
@@ -41,15 +43,19 @@ bool startStopStatus;
 
 void loop() 
 {
-  char buffer[6];
-
   pinToggle(StartButton, &startStopStatus);
   if(startStopStatus == true)
+  {
     timerStart(timer1);
+    lcd.setCursor(0,1);
+    lcd.print("S1:Stopp ");
+  }
   else
+  {
     timerStop(timer1);
-    
-  sprintf(buffer,"%02u:%02u",minuten,sekunden);
-  lcd.setCursor(0,0);
-  lcd.print(buffer);
+    lcd.setCursor(0,1);
+    lcd.print("S1:Start ");
+  }
+  lcd.setCursor(0,0); 
+  lcd.printf("%02u:%02u",minuten,sekunden);
 }
