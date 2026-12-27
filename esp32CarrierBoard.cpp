@@ -4,7 +4,7 @@
 #include <Wire.h>
 
 int _pins_[] = TASTERPINS;            // ESP32-Carrier-Board Tasterpins
-uint64_t _oldTime_[PINANZAHL];        // PINANZAHL muss mit der Anzahl der Tasterpins
+uint64_t _OldTime_[PINANZAHL];        // PINANZAHL muss mit der Anzahl der Tasterpins
                                     // übereinstimmen (in esp32CarrierBoard.h).
 bool _oldState_[PINANZAHL];
 
@@ -26,12 +26,12 @@ bool pinToggle(int pin, bool *toggleState)
 	
   if ((newState == PRESS) && (newState != _oldState_[i]))
   {
-    if(newTime - _oldTime_[i] > DEBOUNCETIME)
+    if(newTime - _OldTime_[i] > DEBOUNCETIME)
     {
       *toggleState = !*toggleState;
 	  pinState = PRESS;
     }
-	_oldTime_[i]  = newTime;
+	_OldTime_[i]  = newTime;
   }
   _oldState_[i] = newState;
   return pinState;
@@ -40,7 +40,6 @@ bool pinToggle(int pin, bool *toggleState)
 
 void lm75_init(byte _i2_adress_)
 {
-  Wire.begin();
   Wire.beginTransmission(_i2_adress_);  
   Wire.write(0);       
   Wire.endTransmission();  
@@ -49,22 +48,17 @@ void lm75_init(byte _i2_adress_)
 // lm75_read:  Liest den Temperaturwert vom LM75 auf dem Carrier_Board
 //      Rückgabewert: Temperaturwert als float -55.0 ... +125.0 (°C)
 //      Die Auflösung beträgt 0,5°C
-float lm75_read(byte _i2_adress_) 
+float lm75_read(uint8_t _i2_adress_) 
 {
-  byte msb=0, lsb=0, msb1=0;
-  
-  Wire.requestFrom(_i2_adress_, 2); 
-  if (Wire.available()) 
-  {
-     msb1 = Wire.read();
-     msb = msb1 << 1; 
-     lsb = Wire.read();
-  }
-  lsb = (lsb & 0x80 ) >> 7;
-  Wire.endTransmission();
-  float temp = float(msb + lsb) / 2;
-  if (msb1 < 0x80)    return temp;
-  else                return temp - 128;
+  if (Wire.requestFrom(_i2_adress_, 2) != 2)
+    return NAN;                            // unvollständige Antwort
+
+  uint8_t msb = Wire.read();
+  uint8_t lsb = Wire.read();
+
+  // 9-Bit-Zweierkomplement, linksbündig in 16 Bit
+  int16_t raw = (int16_t)(((uint16_t)msb << 8) | lsb);
+  return (raw >> 7) * 0.5f;                // 1 LSB = 0,5 °C
 }
 
 // fMap: Zur Bereichsanpassung von float-Werten.
