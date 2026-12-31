@@ -4,7 +4,7 @@
 #include <Wire.h>
 
 int _pins_[] = TASTERPINS;            // ESP32-Carrier-Board Tasterpins
-uint64_t _OldTime_[PINANZAHL];        // PINANZAHL muss mit der Anzahl der Tasterpins
+uint32_t _OldTime_[PINANZAHL];        // PINANZAHL muss mit der Anzahl der Tasterpins
                                     // übereinstimmen (in esp32CarrierBoard.h).
 bool _oldState_[PINANZAHL];
 
@@ -21,17 +21,16 @@ bool pinToggle(int pin, bool *toggleState)
   for (i=0; i<PINANZAHL; i++)
   { if(_pins_[i]== pin) break;}
     
-  uint64_t newTime = millis();
   bool newState = digitalRead(pin);
 	
-  if ((newState == PRESS) && (newState != _oldState_[i]))
+  if (newState != _oldState_[i])
   {
-    if(newTime - _OldTime_[i] > DEBOUNCETIME)
+    if((newState == PRESS) && (millis() - _OldTime_[i] >= DEBOUNCETIME)
     {
       *toggleState = !*toggleState;
 	  pinState = PRESS;
     }
-	_OldTime_[i]  = newTime;
+	_OldTime_[i]  = millis();;
   }
   _oldState_[i] = newState;
   return pinState;
@@ -42,7 +41,7 @@ void lm75_init(byte _i2_adress_)
 {
   Wire.beginTransmission(_i2_adress_);  
   Wire.write(0);       
-  Wire.endTransmission();  
+  Wire.endTransmission();
 }
 
 // lm75_read:  Liest den Temperaturwert vom LM75 auf dem Carrier_Board
